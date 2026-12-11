@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TomatoCare | Leaf Disease Detection</title>
+  <meta name="description" content="AI-assisted tomato leaf classification across ten tomato health and disease categories.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="nav">
+    <a class="brand" href="/"><span class="brand-mark">✳</span> Tomato<span>Care</span></a>
+    <span class="nav-note">AI-powered leaf classification</span>
+  </nav>
+
+  <main>
+    <section class="hero">
+      <div class="eyebrow"><span></span> TOMATO PLANT HEALTH ASSISTANT</div>
+      <h1>Understand your<br><em>tomato leaves.</em></h1>
+      <p class="hero-copy">Upload a clear photo of a tomato leaf to get an AI-generated classification across 10 common tomato leaf categories.</p>
+    </section>
+
+    <section class="workspace">
+      <div class="upload-panel">
+        <div class="panel-heading">
+          <div>
+            <div class="step">STEP 01</div>
+            <h2>Upload a leaf photo</h2>
+          </div>
+          <div class="leaf-icon">✿</div>
+        </div>
+
+        {% if error %}
+          <div class="alert">{{ error }}</div>
+        {% endif %}
+
+        <form action="/predict" method="post" enctype="multipart/form-data" id="upload-form">
+          <label class="dropzone" for="leaf_image" id="dropzone">
+            <div class="preview-wrap" id="preview-wrap">
+              <div class="upload-symbol">↑</div>
+              <strong>Choose an image</strong>
+              <span>or drag and drop it here</span>
+              <small>JPG, JPEG, PNG or WEBP · Max 8 MB</small>
+            </div>
+            <img id="image-preview" alt="Selected tomato leaf preview" hidden>
+          </label>
+          <input type="file" id="leaf_image" name="leaf_image" accept=".jpg,.jpeg,.png,.webp,image/*" required>
+          <button class="submit-btn" type="submit"><span>Analyze leaf image</span><b>→</b></button>
+        </form>
+        <div class="privacy-note"><span>◈</span> Your image is used only to generate this prediction.</div>
+      </div>
+
+      <aside class="side-panel">
+        <div class="side-kicker">FOR A BETTER RESULT</div>
+        <h3>Capture a clear leaf photo.</h3>
+        <ul class="tips">
+          <li><span>01</span><div><b>Good lighting</b><small>Use natural light and avoid strong shadows.</small></div></li>
+          <li><span>02</span><div><b>Focus on the leaf</b><small>Keep the leaf sharp and clearly visible.</small></div></li>
+          <li><span>03</span><div><b>Simple background</b><small>Avoid clutter and overlapping leaves.</small></div></li>
+        </ul>
+        <div class="model-note">
+          <div class="model-note-icon">✦</div>
+          <div><b>10-class model</b><p>Trained to recognize nine disease/pest categories and healthy tomato leaves.</p></div>
+        </div>
+      </aside>
+    </section>
+
+    {% if result %}
+    <section class="result-section" id="results">
+      <div class="result-title">
+        <div>
+          <div class="step">STEP 02</div>
+          <h2>Analysis result</h2>
+        </div>
+        <span class="result-tag">MODEL OUTPUT</span>
+      </div>
+      <div class="result-card">
+        <div class="result-main">
+          <div class="result-icon">✓</div>
+          <div>
+            <span class="result-label">TOP PREDICTION</span>
+            <h3>{{ result[0].name }}</h3>
+            <p>Model confidence: <strong>{{ "%.2f"|format(result[0].confidence) }}%</strong></p>
+          </div>
+        </div>
+        <div class="confidence-track"><span style="width: {{ result[0].confidence }}%"></span></div>
+        <div class="other-title">Other possible classes</div>
+        {% for item in result[1:] %}
+        <div class="other-row">
+          <span>{{ item.name }}</span>
+          <div class="mini-track"><span style="width: {{ item.confidence }}%"></span></div>
+          <b>{{ "%.2f"|format(item.confidence) }}%</b>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="disclaimer">This is an AI model estimate, not a confirmed plant diagnosis. Similar symptoms can have different causes. Check the plant carefully and consult a local agricultural expert before deciding on treatment.</p>
+    </section>
+    {% endif %}
+
+    <footer>
+      <span>TomatoCare · Tomato leaf classification</span>
+      <span>Built with a PyTorch CNN model</span>
+    </footer>
+  </main>
+  <script>
+    const input = document.getElementById('leaf_image');
+    const preview = document.getElementById('image-preview');
+    const previewWrap = document.getElementById('preview-wrap');
+    const dropzone = document.getElementById('dropzone');
+    input.addEventListener('change', () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        alert('Please select an image file.');
+        input.value = '';
+        return;
+      }
+      preview.src = URL.createObjectURL(file);
+      preview.hidden = false;
+      previewWrap.hidden = true;
+      dropzone.classList.add('has-image');
+    });
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropzone.addEventListener(eventName, e => {
+        e.preventDefault();
+        dropzone.classList.add('dragging');
+      });
+    });
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropzone.addEventListener(eventName, e => {
+        e.preventDefault();
+        dropzone.classList.remove('dragging');
+      });
+    });
+    dropzone.addEventListener('drop', e => {
+      const files = e.dataTransfer.files;
+      if (files.length) {
+        input.files = files;
+        input.dispatchEvent(new Event('change'));
+      }
+    });
+  </script>
+</body>
+</html>

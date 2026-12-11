@@ -1,0 +1,5 @@
+Flask==3.1.2
+gunicorn==23.0.0
+torch==2.10.0
+Pillow==12.1.0
+numpy==2.2.6
